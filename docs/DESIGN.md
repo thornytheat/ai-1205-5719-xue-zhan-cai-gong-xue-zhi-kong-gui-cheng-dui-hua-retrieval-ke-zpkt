@@ -21,6 +21,7 @@
 | 逐句合规核验与 OOD 拒识 | 温度缩放校准置信度、自由能 OOD 拒识与逐句数值/条款引用核验 | `POST /api/v1/blood/ground/verify` | `src/blood_bank_rag/clause_ground_checker/contracts.py` `src/blood_bank_rag/clause_ground_checker/ground_verifier.py` `src/blood_bank_rag/clause_ground_checker/service.py` | `tests/test_clause_ground_checker.py` |
 | 血站文档 WAL 注册与失效传播 | SQLite WAL 乐观锁撤销 SOP 或变更 ACL，并联动失效下游三模块缓存 | `POST /api/v1/blood/registry/mutate` | `src/blood_bank_rag/plasma_doc_registry/contracts.py` `src/blood_bank_rag/plasma_doc_registry/doc_wal.py` `src/blood_bank_rag/plasma_doc_registry/service.py` | `tests/test_plasma_doc_registry.py` |
 | 合规审计台账与缓存 DAG 核验 | 追加 WAL 审计事件、检验缓存依赖无环拓扑序并导出原子 JSON 清单 | `GET /api/v1/blood/audit/trail` | `src/blood_bank_rag/blood_rag_audit/contracts.py` `src/blood_bank_rag/blood_rag_audit/rag_audit.py` `src/blood_bank_rag/blood_rag_audit/service.py` | `tests/test_blood_rag_audit.py` |
+| 置信度校准批次发布与追溯 | 校准批次注册、按成分样本支撑/误差裁定新旧适用范围、标注撤回阻断传播、中断后恰好一次重试、报告逐句置信度与留档同批一致 | `POST /api/v1/blood/calibration/release` `POST /api/v1/blood/calibration/retry` `POST /api/v1/blood/calibration/labels/withdraw` | `src/blood_bank_rag/calibration_batch_release/contracts.py` `src/blood_bank_rag/calibration_batch_release/scope.py` `src/blood_bank_rag/calibration_batch_release/store.py` `src/blood_bank_rag/calibration_batch_release/service.py` | `tests/test_calibration_batch_release.py` |
 
 ## 3. 边界条件与可靠性设计
 
@@ -36,6 +37,9 @@
 | 多字节混排与偏移映射保真 | 含全角数字、`℃` 连字、希腊字母 `μL`、组合重音与 Emoji 的问询偏移错位；直觉处理易导致：直接对全文 `NFKC` 后切词导致字符与 UTF-8 字节区间偏移漂移 | 逐簇建立 NFKC 输出到原始 `[char_start, char_end)` 及前缀字节偏移映射表 | `src/blood_bank_rag/coldchain_query_core/query_resolver.py:53` | `tests/test_coldchain_query_core.py::TestColdChainQueryCore::test_nfkc_and_utf8_byte_offsets_preserve_exact_slices` |
 | 多路异构分数融合与位置纠偏 | BM25 分值与余弦相似度量纲悬殊且首屏位置偏置；直觉处理易导致：原始分直接相加使 BM25 乘以 100 倍后完全垄断排序 | Welford 单趟 Z-Score 标准化 + RRF 秩融合 + IPS 位置倾向纠偏，对正向缩放完全不变 | `src/blood_bank_rag/blood_bm25_dense/dual_retriever.py:167` | `tests/test_blood_bm25_dense.py::TestBloodBm25Dense::test_fusion_rank_invariant_to_bm25_scale_multiplier` |
 | 版本与参数变更缓存自动失效 | 上游撤销 SOP 或变更 ACL 后下游缓存陈旧复用或依赖成环；直觉处理易导致：下游继续返回已撤销条款缓存，或模块互相引用形成策略环 | Kahn 拓扑判环 + 复合 SHA-256 策略纪元哈希失效传播，失配返回 `STALE_POLICY_CACHE` | `src/blood_bank_rag/blood_rag_audit/rag_audit.py:32` | `tests/test_blood_rag_audit.py::TestBloodRagAudit::test_cache_lineage_dag_valid_and_topologically_ordered` |
+| 校准批次新旧范围裁定 | 新批整体误差更低但罕见成分标注极少；统一换新会把未证实改善当真，整批沿旧又搁置已验证进步 | 逐成分样本下限 `min_component_labels` + 误差不回退闸门裁定：充足且更优的成分换新，罕见/欠支撑成分保留旧批，计划哈希固化 | `src/blood_bank_rag/calibration_batch_release/scope.py:52` | `tests/test_calibration_batch_release.py::TestScopeAdjudication::test_new_overall_better_but_rare_component_under_support_keeps_old` |
+| 发布中断与重试恰好一次 | 切换在提交前中断后，重试若重复执行可能二次移动指针/重复审计；切换失败或进行中时报告与留档可能指向不同批次 | `RELEASING/INTERRUPTED/FAILED/COMPLETED` 状态机 + 指针 CAS 提交 + `committed`/幂等键守卫；报告使用单次不可变快照并写入同一归档轨迹 | `src/blood_bank_rag/calibration_batch_release/service.py:579` | `tests/test_calibration_batch_release.py::TestCalibrationReleaseLifecycle::test_interrupted_release_retry_takes_effect_exactly_once` |
+| 标注撤回依赖传播 | 标注撤回后其训练/评估依赖批次仍被路由到新报告，校准可追溯链失效 | 撤回标注即把全部依赖批次置 `BLOCKED`，修复有效指针/活动计划，快照对阻断成分回退有效批并记录 overlay | `src/blood_bank_rag/calibration_batch_release/service.py:454` | `tests/test_calibration_batch_release.py::TestLabelWithdrawalPropagation::test_withdrawing_new_batch_label_blocks_new_batch_and_repairs_pointer` |
 
 ## 4. 核心不变式与一致性约束
 
@@ -43,6 +47,7 @@
 - 尺度不变性：将任意正倍数 `c > 0` 乘入 BM25 原始分，Z-Score + RRF 融合排序顺序与 `calibrated_prob` 保持完全一致。
 - 策略与权限安全不变量：任何未经 ACL 放行或处于 `REVOKED` / `SUPERSEDED` / 失效窗外的文档，在检索打分之前即从候选池剔除，绝不进入 BM25/稠密打分与引用输出。
 - 偏移还原不变量：所有 `TokenOffsetSpan` 与 `ColdChainMeasurement` 的 `raw_slice` 必须逐字等于 `raw_text[char_start:char_end]` 且等于 `raw_text.encode('utf-8')[byte_start:byte_end].decode('utf-8')`。
+- 校准批次一致性不变量：每份报告的全部逐句置信度所使用的批次都必须来自同一个报告快照的活动范围计划；`compliance_report.calibration_trace`、`calibration_report_archive` 留档行与审计明细中的 `calibration_batch` 必须指向同一有效批次集合；任何 `BLOCKED`/`RELEASING`/`FAILED`/`INTERRUPTED` 批次不得出现在新报告的句子批次中；一次发布的指针切换在重复重试/幂等重放下至多生效一次。
 
 ## 5. 运行边界与非目标范围
 

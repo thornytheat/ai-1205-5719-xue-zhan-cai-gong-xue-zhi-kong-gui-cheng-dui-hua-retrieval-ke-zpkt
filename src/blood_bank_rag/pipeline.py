@@ -1,13 +1,15 @@
-"""End-to-end blood-bank cold-chain RAG compliance pipeline orchestrating 7 subpackages."""
+"""End-to-end blood-bank cold-chain RAG compliance pipeline orchestrating 8 subpackages."""
 
 from __future__ import annotations
 
 import os
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
 from blood_bank_rag.blood_bm25_dense import BloodDualRetrieverService, ClauseCandidate
 from blood_bank_rag.blood_rag_audit import BloodRagAuditService
+from blood_bank_rag.calibration_batch_release import CalibrationReleaseService
 from blood_bank_rag.clause_ground_checker import ClauseGroundCheckerService, GroundedEvidence
 from blood_bank_rag.coldchain_query_core import ColdChainQueryService
 from blood_bank_rag.core import load_json_file, load_policy_config
@@ -21,7 +23,7 @@ def _default_sample_dir() -> Path:
 
 
 class BloodBankRAGPipeline:
-    """Orchestrates query resolution, ACL pruning, SOP TTL gating, dual retrieval, grounding, and audit."""
+    """Orchestrates query resolution, ACL pruning, SOP TTL gating, dual retrieval, grounding, calibration batch release, and audit."""
 
     def __init__(
         self,
@@ -46,6 +48,12 @@ class BloodBankRAGPipeline:
             grounding_config=self.config.get("grounding", {}),
         )
         self.audit_service = BloodRagAuditService(resolved_db)
+        self.calibration_service = CalibrationReleaseService(
+            db_path=resolved_db,
+            config=self.config.get("calibration_release", {}),
+            audit_service=self.audit_service,
+            sample_dir=self.sample_dir,
+        )
         self.registry_service = PlasmaDocRegistryService(
             db_path=resolved_db,
             code_version=str(self.config.get("code_version", "blood_bank_rag-0.1.0")),
@@ -59,6 +67,7 @@ class BloodBankRAGPipeline:
 
     def close(self) -> None:
         self.registry_service.close()
+        self.calibration_service.close()
         self.audit_service.close()
 
     def seed_default_data(self) -> dict[str, Any]:
@@ -70,6 +79,9 @@ class BloodBankRAGPipeline:
             documents=corpus.get("documents", []),
             acl_rules=acl_data.get("acl_policies", []),
         )
+        # Seed the confidence-calibration catalog (baseline + adjudicated new batch) as a
+        # side effect; the registry snapshot return shape stays stable for existing callers.
+        self.calibration_service.seed_default_catalog()
         return snap.to_dict()
 
     def ask(
@@ -198,11 +210,40 @@ class BloodBankRAGPipeline:
             )
             for item in retrieval_batch.results
         ]
+        # One immutable calibration snapshot per report: it pins the effective batch and the
+        # adjudicated old/new scope used for every sentence confidence AND for the archive row,
+        # so a switch that fails or is still in progress can never split report vs. archive.
+        calibration_snapshot = self.calibration_service.begin_report_snapshot(
+            components=[ev.component for ev in evidences],
+            query_component=resolved_query.detected_component,
+        )
         grounding_report = self.ground_service.verify_response(
             query_text=resolved_query.resolved_text,
             evidences=evidences,
             draft_sentences=draft_sentences,
             blocked_by_policy=component_blocked_by_policy or (len(candidates) == 0),
+            calibration_router=calibration_snapshot.choice_for,
+            calibration_temperature_override=calibration_snapshot.effective_temperature,
+        )
+
+        calibration_trace = calibration_snapshot.build_trace(
+            role=role,
+            query_timestamp=query_timestamp,
+            query_text=resolved_query.resolved_text,
+            report=grounding_report,
+            epoch_hash=epoch.epoch_hash,
+        )
+        calibration_archive = self.calibration_service.archive_report(
+            calibration_trace,
+            actor_role=role,
+            query_timestamp_utc=query_timestamp,
+            epoch_hash=epoch.epoch_hash,
+        )
+        grounding_report = replace(
+            grounding_report,
+            calibration_trace=calibration_trace,
+            calibration_batch_id=calibration_trace["effective_batch_id"],
+            calibration_temperature=calibration_trace["effective_temperature"],
         )
 
         cited_docs = sorted({
@@ -216,7 +257,13 @@ class BloodBankRAGPipeline:
             decision_status=grounding_report.overall_status,
             cited_doc_ids=cited_docs,
             blocked_doc_ids=blocked_docs,
-            detail=f"component={resolved_query.detected_component}, grounded_ratio={grounding_report.grounded_ratio}",
+            detail=(
+                f"component={resolved_query.detected_component}, "
+                f"grounded_ratio={grounding_report.grounded_ratio}, "
+                f"calibration_batch={calibration_trace['effective_batch_id']}, "
+                f"scope_plan={calibration_trace['consistency']['plan_id']}, "
+                f"archive_id={calibration_archive.archive_id}"
+            ),
             created_at_utc=query_timestamp,
         )
 
@@ -229,6 +276,9 @@ class BloodBankRAGPipeline:
             "revision_gate": rev_batch.to_dict(),
             "retrieval": retrieval_batch.to_dict(),
             "compliance_report": grounding_report.to_dict(),
+            "calibration_trace": calibration_trace,
+            "calibration": calibration_trace,
+            "calibration_archive": calibration_archive.to_dict(),
         }
 
     def revoke_sop(
@@ -265,3 +315,23 @@ class BloodBankRAGPipeline:
 
     def audit_summary(self, export_path: str | Path | None = None) -> dict[str, Any]:
         return self.audit_service.summarize(export_path=export_path).to_dict()
+
+    # ------------------------------------------------- calibration batch release
+    def release_calibration_batch(self, batch_ref: Any, **kwargs: Any) -> dict[str, Any]:
+        """Release a confidence-calibration batch through the pipeline's release service."""
+        return self.calibration_service.release_batch(batch_ref, **kwargs).to_dict()
+
+    def retry_calibration_release(self, release_ref: Any = None, **kwargs: Any) -> dict[str, Any]:
+        """Retry an interrupted/failed calibration release; the switch applies at most once."""
+        return self.calibration_service.retry_release(release_ref, **kwargs).to_dict()
+
+    def withdraw_calibration_label(self, label_ref: Any, **kwargs: Any) -> dict[str, Any]:
+        """Withdraw an annotation and block every calibration batch depending on it."""
+        return self.calibration_service.withdraw_label(label_ref, **kwargs).to_dict()
+
+    def adjudicate_calibration_scope(self, new_batch: Any, old_batch: Any | None = None, **kwargs: Any) -> dict[str, Any]:
+        """Adjudicate the per-component old/new applicability scope without releasing."""
+        return self.calibration_service.adjudicate_scope(new_batch, old_batch, **kwargs).to_dict()
+
+    def calibration_summary(self) -> dict[str, Any]:
+        return self.calibration_service.summary()

@@ -7,6 +7,20 @@ from typing import Any
 
 
 @dataclass(frozen=True)
+class CalibrationChoice:
+    """Resolved calibration batch parameters for one component/routing unit."""
+
+    batch_id: str
+    temperature: float
+    digest: str = ""
+    reason: str = ""
+    component: str = "UNKNOWN"
+
+    def to_dict(self) -> dict[str, Any]:
+        return asdict(self)
+
+
+@dataclass(frozen=True)
 class GroundedEvidence:
     """Retrieved, active, and ACL-authorized clause available for grounding."""
 
@@ -36,9 +50,16 @@ class SentenceVerdict:
     overlap_score: float
     numeric_consistent: bool
     status_code: str
+    calibration_batch_id: str | None = None
+    calibration_temperature: float | None = None
+    calibration_batch_digest: str | None = None
 
     def to_dict(self) -> dict[str, Any]:
-        return asdict(self)
+        data = asdict(self)
+        # Short aliases for traceability consumers that key on ``batch_id``.
+        data["batch_id"] = self.calibration_batch_id
+        data["calibration_batch"] = self.calibration_batch_id
+        return data
 
 
 @dataclass(frozen=True)
@@ -68,6 +89,9 @@ class ComplianceVerificationReport:
     grounded_ratio: float
     sentence_verdicts: tuple[SentenceVerdict, ...]
     blocked_or_ungrounded_count: int
+    calibration_trace: dict[str, Any] | None = None
+    calibration_batch_id: str | None = None
+    calibration_temperature: float | None = None
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -80,4 +104,8 @@ class ComplianceVerificationReport:
             "grounded_ratio": self.grounded_ratio,
             "sentence_verdicts": [v.to_dict() for v in self.sentence_verdicts],
             "blocked_or_ungrounded_count": self.blocked_or_ungrounded_count,
+            "calibration_trace": self.calibration_trace,
+            "calibration": self.calibration_trace,
+            "calibration_batch_id": self.calibration_batch_id,
+            "calibration_temperature": self.calibration_temperature,
         }

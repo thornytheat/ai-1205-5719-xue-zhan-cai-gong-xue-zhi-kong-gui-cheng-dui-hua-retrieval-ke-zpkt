@@ -120,6 +120,22 @@ def build_parser() -> argparse.ArgumentParser:
     rev_p.add_argument("--status", default="REVOKED")
 
     sub.add_parser("inspect", help="Inspect current WAL SOPs, ACLs, epoch hash, and audit summary.")
+
+    calib_p = sub.add_parser("calibration", help="List/release/retry calibration batches and withdraw labels.")
+    calib_p.add_argument(
+        "action",
+        choices=["summary", "list", "scope", "release", "retry", "withdraw", "archive"],
+        help="Calibration lifecycle action.",
+    )
+    calib_p.add_argument("--batch-id", default=None, help="Calibration batch id (release/scope).")
+    calib_p.add_argument("--old-batch-id", default=None, help="Incumbent batch id for scope adjudication.")
+    calib_p.add_argument("--release-id", default=None, help="Release attempt id for retry.")
+    calib_p.add_argument("--label-id", default=None, help="Governed label id to withdraw.")
+    calib_p.add_argument("--idempotency-key", default=None, help="Idempotency key for release/retry.")
+    calib_p.add_argument("--reason", default="Label annotation withdrawn by governance.", help="Withdrawal reason.")
+    calib_p.add_argument("--interrupt", action="store_true", help="Simulate an interrupted release switch.")
+    calib_p.add_argument("--fail", action="store_true", help="Simulate a failed calibration switch.")
+    calib_p.add_argument("--output", default=None, help="Optional JSON manifest export path (archive action).")
     return parser
 
 
@@ -158,6 +174,50 @@ def main(argv: list[str] | None = None) -> int:
                     "acl_rules": [r.to_dict() for r in pipe.registry_service.list_acl_rules()],
                     "audit": pipe.audit_summary(),
                 }
+            finally:
+                pipe.close()
+        elif args.command == "calibration":
+            pipe = BloodBankRAGPipeline(db_path=args.db_path)
+            try:
+                calib = pipe.calibration_service
+                if args.action == "summary":
+                    result = calib.summary()
+                elif args.action == "list":
+                    result = {"batches": [b.to_dict() for b in calib.list_batches()]}
+                elif args.action == "scope":
+                    if args.batch_id:
+                        decision = calib.adjudicate_scope(args.batch_id, args.old_batch_id)
+                        result = decision.to_dict()
+                    else:
+                        decision = calib.active_scope_decision()
+                        result = decision.to_dict() if decision is not None else {"scope": None}
+                elif args.action == "release":
+                    if not args.batch_id:
+                        parser.error("calibration release requires --batch-id")
+                    result = calib.release_batch(
+                        args.batch_id,
+                        idempotency_key=args.idempotency_key,
+                        interrupt=args.interrupt,
+                        simulate_failure=args.fail,
+                    ).to_dict()
+                elif args.action == "retry":
+                    result = calib.retry_release(
+                        args.release_id,
+                        batch_id=args.batch_id,
+                        idempotency_key=args.idempotency_key,
+                    ).to_dict()
+                elif args.action == "withdraw":
+                    if not args.label_id:
+                        parser.error("calibration withdraw requires --label-id")
+                    result = calib.withdraw_label(args.label_id, reason=args.reason).to_dict()
+                elif args.action == "archive":
+                    result = {"archives": [a.to_dict() for a in calib.list_archives()]}
+                    if args.output:
+                        exported = calib.export_archive_manifest(args.output)
+                        result["exported_manifest"] = str(exported)
+                else:
+                    parser.error(f"Unknown calibration action: {args.action}")
+                    return 2
             finally:
                 pipe.close()
         else:

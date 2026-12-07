@@ -15,6 +15,7 @@
 | `逐句合规核验与 OOD 拒识` | 温度缩放校准置信度、自由能 OOD 拒识与逐句数值/条款引用核验 | `src/blood_bank_rag/clause_ground_checker/contracts.py` `src/blood_bank_rag/clause_ground_checker/ground_verifier.py` `src/blood_bank_rag/clause_ground_checker/service.py` | `tests/test_clause_ground_checker.py` |
 | `血站文档 WAL 注册与失效传播` | SQLite WAL 乐观锁撤销 SOP 或变更 ACL，并联动失效下游三模块缓存 | `src/blood_bank_rag/plasma_doc_registry/contracts.py` `src/blood_bank_rag/plasma_doc_registry/doc_wal.py` `src/blood_bank_rag/plasma_doc_registry/service.py` | `tests/test_plasma_doc_registry.py` |
 | `合规审计台账与缓存 DAG 核验` | 追加 WAL 审计事件、检验缓存依赖无环拓扑序并导出原子 JSON 清单 | `src/blood_bank_rag/blood_rag_audit/contracts.py` `src/blood_bank_rag/blood_rag_audit/rag_audit.py` `src/blood_bank_rag/blood_rag_audit/service.py` | `tests/test_blood_rag_audit.py` |
+| `置信度校准批次发布与追溯` | 批次注册、分成分新旧适用范围裁定（罕见成分样本下限）、标注撤回依赖阻断、中断后恰好一次重试、报告逐句置信度与留档同批一致 | `src/blood_bank_rag/calibration_batch_release/contracts.py` `src/blood_bank_rag/calibration_batch_release/scope.py` `src/blood_bank_rag/calibration_batch_release/store.py` `src/blood_bank_rag/calibration_batch_release/service.py` | `tests/test_calibration_batch_release.py` |
 
 ## 关键工程约束与不变量
 
@@ -28,3 +29,6 @@
 | INV-06 | 含全角数字、`℃` 连字、希腊字母 `μL`、组合重音与 Emoji 的问询偏移错位：逐簇建立 NFKC 输出到原始 `[char_start, char_end)` 及前缀字节偏移映射表 | `src/blood_bank_rag/coldchain_query_core/query_resolver.py:53` | `tests/test_coldchain_query_core.py::TestColdChainQueryCore::test_nfkc_and_utf8_byte_offsets_preserve_exact_slices` |
 | INV-07 | BM25 分值与余弦相似度量纲悬殊且首屏位置偏置：Welford 单趟 Z-Score 标准化 + RRF 秩融合 + IPS 位置倾向纠偏，对正向缩放完全不变 | `src/blood_bank_rag/blood_bm25_dense/dual_retriever.py:167` | `tests/test_blood_bm25_dense.py::TestBloodBm25Dense::test_fusion_rank_invariant_to_bm25_scale_multiplier` |
 | INV-08 | 上游撤销 SOP 或变更 ACL 后下游缓存陈旧复用或依赖成环：Kahn 拓扑判环 + 复合 SHA-256 策略纪元哈希失效传播，失配返回 `STALE_POLICY_CACHE` | `src/blood_bank_rag/blood_rag_audit/rag_audit.py:32` | `tests/test_blood_rag_audit.py::TestBloodRagAudit::test_cache_lineage_dag_valid_and_topologically_ordered` |
+| INV-09 | 新校准批整体误差更低但罕见成分标注太少：逐成分样本下限与误差不回退闸门裁定分成分范围，欠支撑成分保留旧批，不把未证实改善当真 | `src/blood_bank_rag/calibration_batch_release/scope.py:52` | `tests/test_calibration_batch_release.py::TestScopeAdjudication::test_new_overall_better_but_rare_component_under_support_keeps_old` |
+| INV-10 | 发布中断/失败后重试重复生效：状态机 + 指针 CAS + `committed`/幂等键保证切换至多一次，重复重试返回 `applied=False` 回放回执 | `src/blood_bank_rag/calibration_batch_release/service.py:704` | `tests/test_calibration_batch_release.py::TestCalibrationReleaseLifecycle::test_interrupted_release_retry_takes_effect_exactly_once` |
+| INV-11 | 切换失败/进行中或标注撤回时报告与留档批次错位、依赖撤回标注的批次仍服务新报告：单次报告快照驱动逐句路由并写入同一归档轨迹，撤回即阻断依赖批次并回退有效指针 | `src/blood_bank_rag/calibration_batch_release/service.py:863` | `tests/test_calibration_batch_release.py::TestPipelineReportTraceability::test_interrupted_switch_report_and_archive_stay_on_old_batch` |

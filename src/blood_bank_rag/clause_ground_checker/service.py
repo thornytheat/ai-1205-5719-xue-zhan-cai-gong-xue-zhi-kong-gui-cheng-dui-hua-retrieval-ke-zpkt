@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from typing import Any
 
 from blood_bank_rag.core import BloodBankError, ReasonCode
@@ -48,10 +49,17 @@ class ClauseGroundCheckerService:
         evidences: list[GroundedEvidence] | list[dict[str, Any]],
         draft_sentences: list[str] | None = None,
         blocked_by_policy: bool = False,
+        calibration_router: Callable[[str], Any] | None = None,
+        calibration_temperature_override: float | None = None,
     ) -> ComplianceVerificationReport:
         if not query_text.strip():
             raise BloodBankError(ReasonCode.EMPTY_QUERY, "Query text must not be empty.")
 
+        effective_temp = (
+            float(calibration_temperature_override)
+            if calibration_temperature_override is not None
+            else self._calibration_temp
+        )
         norm_ev = [
             e if isinstance(e, GroundedEvidence) else GroundedEvidence(
                 clause_id=str(e["clause_id"]),
@@ -69,10 +77,11 @@ class ClauseGroundCheckerService:
             query_text=query_text,
             evidences=norm_ev,
             draft_sentences=draft_sentences,
-            calibration_temp=self._calibration_temp,
+            calibration_temp=effective_temp,
             min_ground_score=float(self._config.get("min_ground_score", 0.42)),
             ood_energy_threshold=float(self._config.get("ood_energy_threshold", -1.15)),
             ood_max_sim_threshold=float(self._config.get("ood_max_sim_threshold", 0.22)),
             min_token_overlap=float(self._config.get("min_clause_token_overlap", 0.18)),
             blocked_by_policy=blocked_by_policy,
+            calibration_router=calibration_router,
         )

@@ -28,5 +28,13 @@
     "ood_energy_threshold": -1.15,
     "ood_max_sim_threshold": 0.22,
     "min_clause_token_overlap": 0.18
+  },
+  "calibration_release": {
+    "min_component_labels": 20,
+    "improvement_tolerance": 0.0,
+    "require_new_not_worse": true,
+    "calibration_temperature": 1.35,
+    "seed_file": "calibration_batches.json",
+    "archive_enabled": true
   }
 }

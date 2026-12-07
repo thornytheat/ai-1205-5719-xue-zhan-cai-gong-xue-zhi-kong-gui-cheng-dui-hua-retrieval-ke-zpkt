@@ -5,6 +5,8 @@ from __future__ import annotations
 import math
 import re
 import unicodedata
+from collections.abc import Callable
+from typing import Any
 
 from .contracts import (
     CalibrationSummary,
@@ -205,8 +207,15 @@ def verify_sentences_against_evidence(
     ood_max_sim_threshold: float = 0.22,
     min_token_overlap: float = 0.18,
     blocked_by_policy: bool = False,
+    calibration_router: Callable[[str], Any] | None = None,
 ) -> ComplianceVerificationReport:
-    """Verify every sentence against active authorized SOP clauses with calibrated confidence."""
+    """Verify every sentence against active authorized SOP clauses with calibrated confidence.
+
+    When ``calibration_router`` is supplied it maps the cited evidence component to a
+    ``CalibrationChoice`` (batch id + temperature + digest); each sentence confidence is then
+    computed with the temperature of the batch that the release scope adjudication assigned
+    to that component, and the verdict carries the batch identity for traceability.
+    """
     if blocked_by_policy and not evidences:
         return ComplianceVerificationReport(
             overall_status="ACL_OR_TTL_BLOCKED",
@@ -276,7 +285,22 @@ def verify_sentences_against_evidence(
         raw_logit = (4.8 * max(0.0, best_overlap)) + (0.9 * max_sim) - 1.25
         if not best_num_ok:
             raw_logit -= 2.5
-        cal_conf = _binary_sigmoid(raw_logit / max(0.1, calibration_temp))
+
+        # Resolve the calibration batch assigned to this sentence's cited component.
+        # The router is a single immutable report snapshot so every sentence and the archive
+        # always point at one coherent set of effective batches.
+        choice = None
+        if calibration_router is not None:
+            route_component = best_ev.component if best_ev is not None else "UNKNOWN"
+            try:
+                choice = calibration_router(route_component)
+            except Exception:
+                choice = None
+        sentence_temp = float(getattr(choice, "temperature", calibration_temp) or calibration_temp)
+        sentence_temp = max(0.1, sentence_temp)
+        batch_id = getattr(choice, "batch_id", None) if choice is not None else None
+        batch_digest = getattr(choice, "digest", None) if choice is not None else None
+        cal_conf = _binary_sigmoid(raw_logit / sentence_temp)
 
         grounded = (
             best_ev is not None
@@ -296,6 +320,9 @@ def verify_sentences_against_evidence(
                 overlap_score=round(max(0.0, best_overlap), 6),
                 numeric_consistent=best_num_ok,
                 status_code=status_code,
+                calibration_batch_id=str(batch_id) if batch_id else None,
+                calibration_temperature=round(sentence_temp, 6) if calibration_router is not None else None,
+                calibration_batch_digest=str(batch_digest) if batch_digest else None,
             )
         )
 

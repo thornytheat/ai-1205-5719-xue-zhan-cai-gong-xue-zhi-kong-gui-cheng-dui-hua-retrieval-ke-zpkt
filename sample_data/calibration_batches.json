@@ -1,0 +1,100 @@
+{
+  "catalog_version": "calibration-catalog/v1",
+  "description": "Confidence calibration batch catalog for blood-bank sentence verification. CAL-BASELINE-2026Q3 is the proven incumbent (T=1.35). CAL-NEW-2026Q4 lowers overall error but its rare Cryo validation support is only 6 labels, so scope adjudication must keep Cryo on the baseline while moving well-supported components to the new batch.",
+  "seed_active_batch_id": "CAL-BASELINE-2026Q3",
+  "labels": [
+    {"label_id": "CAL-LBL-Q3-RBC-01", "component": "RBC", "dataset_id": "CAL-DS-2026Q3", "status": "ACTIVE", "content_hash": "q3rbc01a1", "annotation": "RBC 2-6C excursion labels"},
+    {"label_id": "CAL-LBL-Q3-RBC-02", "component": "RBC", "dataset_id": "CAL-DS-2026Q3", "status": "ACTIVE", "content_hash": "q3rbc02b2", "annotation": "RBC release decision labels"},
+    {"label_id": "CAL-LBL-Q3-RBC-03", "component": "RBC", "dataset_id": "CAL-DS-2026Q3", "status": "ACTIVE", "content_hash": "q3rbc03c3", "annotation": "RBC numeric threshold labels"},
+    {"label_id": "CAL-LBL-Q3-RBC-04", "component": "RBC", "dataset_id": "CAL-DS-2026Q3", "status": "ACTIVE", "content_hash": "q3rbc04d4", "annotation": "RBC isolation routing labels"},
+    {"label_id": "CAL-LBL-Q3-FFP-01", "component": "FFP", "dataset_id": "CAL-DS-2026Q3", "status": "ACTIVE", "content_hash": "q3ffp01e5", "annotation": "FFP -18C storage labels"},
+    {"label_id": "CAL-LBL-Q3-FFP-02", "component": "FFP", "dataset_id": "CAL-DS-2026Q3", "status": "ACTIVE", "content_hash": "q3ffp02f6", "annotation": "FFP thaw 2-6C labels"},
+    {"label_id": "CAL-LBL-Q3-FFP-03", "component": "FFP", "dataset_id": "CAL-DS-2026Q3", "status": "ACTIVE", "content_hash": "q3ffp03g7", "annotation": "FFP factor activity labels"},
+    {"label_id": "CAL-LBL-Q3-PLT-01", "component": "Platelets", "dataset_id": "CAL-DS-2026Q3", "status": "ACTIVE", "content_hash": "q3plt01h8", "annotation": "Platelet agitation labels"},
+    {"label_id": "CAL-LBL-Q3-PLT-02", "component": "Platelets", "dataset_id": "CAL-DS-2026Q3", "status": "ACTIVE", "content_hash": "q3plt02i9", "annotation": "Platelet stop-clock labels"},
+    {"label_id": "CAL-LBL-Q3-PLT-03", "component": "Platelets", "dataset_id": "CAL-DS-2026Q3", "status": "ACTIVE", "content_hash": "q3plt03j0", "annotation": "Platelet shelf-life labels"},
+    {"label_id": "CAL-LBL-Q3-NAT-01", "component": "NAT_ELISA", "dataset_id": "CAL-DS-2026Q3", "status": "ACTIVE", "content_hash": "q3nat01k1", "annotation": "NAT/ELISA quarantine labels"},
+    {"label_id": "CAL-LBL-Q3-NAT-02", "component": "NAT_ELISA", "dataset_id": "CAL-DS-2026Q3", "status": "ACTIVE", "content_hash": "q3nat02l2", "annotation": "Dual-test isolation labels"},
+    {"label_id": "CAL-LBL-Q3-WB-01", "component": "WholeBlood", "dataset_id": "CAL-DS-2026Q3", "status": "ACTIVE", "content_hash": "q3wb01m3", "annotation": "Whole blood collection labels"},
+    {"label_id": "CAL-LBL-Q3-WB-02", "component": "WholeBlood", "dataset_id": "CAL-DS-2026Q3", "status": "ACTIVE", "content_hash": "q3wb02n4", "annotation": "Collection pre-storage labels"},
+    {"label_id": "CAL-LBL-Q3-CRYO-01", "component": "Cryo", "dataset_id": "CAL-DS-2026Q3", "status": "ACTIVE", "content_hash": "q3cryo01o5", "annotation": "Cryoprecipitate rare-component labels"},
+    {"label_id": "CAL-LBL-Q3-CRYO-02", "component": "Cryo", "dataset_id": "CAL-DS-2026Q3", "status": "ACTIVE", "content_hash": "q3cryo02p6", "annotation": "Cryo cold-chain labels"},
+    {"label_id": "CAL-LBL-Q4-RBC-01", "component": "RBC", "dataset_id": "CAL-DS-2026Q4", "status": "ACTIVE", "content_hash": "q4rbc01a7", "annotation": "New RBC calibration annotations"},
+    {"label_id": "CAL-LBL-Q4-RBC-02", "component": "RBC", "dataset_id": "CAL-DS-2026Q4", "status": "ACTIVE", "content_hash": "q4rbc02b8", "annotation": "New RBC threshold annotations"},
+    {"label_id": "CAL-LBL-Q4-RBC-03", "component": "RBC", "dataset_id": "CAL-DS-2026Q4", "status": "ACTIVE", "content_hash": "q4rbc03c9", "annotation": "New RBC release annotations"},
+    {"label_id": "CAL-LBL-Q4-RBC-04", "component": "RBC", "dataset_id": "CAL-DS-2026Q4", "status": "ACTIVE", "content_hash": "q4rbc04d0", "annotation": "New RBC isolation annotations"},
+    {"label_id": "CAL-LBL-Q4-FFP-01", "component": "FFP", "dataset_id": "CAL-DS-2026Q4", "status": "ACTIVE", "content_hash": "q4ffp01e1", "annotation": "New FFP calibration annotations"},
+    {"label_id": "CAL-LBL-Q4-FFP-02", "component": "FFP", "dataset_id": "CAL-DS-2026Q4", "status": "ACTIVE", "content_hash": "q4ffp02f2", "annotation": "New FFP thaw annotations"},
+    {"label_id": "CAL-LBL-Q4-FFP-03", "component": "FFP", "dataset_id": "CAL-DS-2026Q4", "status": "ACTIVE", "content_hash": "q4ffp03g3", "annotation": "New FFP storage annotations"},
+    {"label_id": "CAL-LBL-Q4-PLT-01", "component": "Platelets", "dataset_id": "CAL-DS-2026Q4", "status": "ACTIVE", "content_hash": "q4plt01h4", "annotation": "New platelet agitation annotations"},
+    {"label_id": "CAL-LBL-Q4-PLT-02", "component": "Platelets", "dataset_id": "CAL-DS-2026Q4", "status": "ACTIVE", "content_hash": "q4plt02i5", "annotation": "New platelet stop-clock annotations"},
+    {"label_id": "CAL-LBL-Q4-PLT-03", "component": "Platelets", "dataset_id": "CAL-DS-2026Q4", "status": "ACTIVE", "content_hash": "q4plt03j6", "annotation": "New platelet shelf-life annotations"},
+    {"label_id": "CAL-LBL-Q4-NAT-01", "component": "NAT_ELISA", "dataset_id": "CAL-DS-2026Q4", "status": "ACTIVE", "content_hash": "q4nat01k7", "annotation": "New NAT/ELISA annotations"},
+    {"label_id": "CAL-LBL-Q4-NAT-02", "component": "NAT_ELISA", "dataset_id": "CAL-DS-2026Q4", "status": "ACTIVE", "content_hash": "q4nat02l8", "annotation": "New dual-test annotations"},
+    {"label_id": "CAL-LBL-Q4-WB-01", "component": "WholeBlood", "dataset_id": "CAL-DS-2026Q4", "status": "ACTIVE", "content_hash": "q4wb01m9", "annotation": "New whole blood annotations"},
+    {"label_id": "CAL-LBL-Q4-WB-02", "component": "WholeBlood", "dataset_id": "CAL-DS-2026Q4", "status": "ACTIVE", "content_hash": "q4wb02n0", "annotation": "New collection annotations"},
+    {"label_id": "CAL-LBL-Q4-CRYO-01", "component": "Cryo", "dataset_id": "CAL-DS-2026Q4", "status": "ACTIVE", "content_hash": "q4cryo01o1", "annotation": "Only rare Cryo annotation in new dataset (support far below floor)"}
+  ],
+  "batches": [
+    {
+      "batch_id": "CAL-BASELINE-2026Q3",
+      "sequence": 1,
+      "version": "v1-baseline",
+      "status": "ACTIVE",
+      "temperature": 1.35,
+      "overall_error_rate": 0.082,
+      "overall_ece": 0.071,
+      "overall_nll": 0.612,
+      "label_dataset_id": "CAL-DS-2026Q3",
+      "label_set_digest": "sha256:q3-catalog-digest-placeholder",
+      "parent_batch_id": null,
+      "scope_policy": {"min_component_labels": 20, "improvement_tolerance": 0.0},
+      "label_dependencies": [
+        "CAL-LBL-Q3-RBC-01", "CAL-LBL-Q3-RBC-02", "CAL-LBL-Q3-RBC-03", "CAL-LBL-Q3-RBC-04",
+        "CAL-LBL-Q3-FFP-01", "CAL-LBL-Q3-FFP-02", "CAL-LBL-Q3-FFP-03",
+        "CAL-LBL-Q3-PLT-01", "CAL-LBL-Q3-PLT-02", "CAL-LBL-Q3-PLT-03",
+        "CAL-LBL-Q3-NAT-01", "CAL-LBL-Q3-NAT-02",
+        "CAL-LBL-Q3-WB-01", "CAL-LBL-Q3-WB-02",
+        "CAL-LBL-Q3-CRYO-01", "CAL-LBL-Q3-CRYO-02"
+      ],
+      "component_stats": [
+        {"component": "RBC", "label_count": 480, "error_rate": 0.071, "ece": 0.064, "nll": 0.58},
+        {"component": "FFP", "label_count": 360, "error_rate": 0.083, "ece": 0.075, "nll": 0.62},
+        {"component": "Platelets", "label_count": 300, "error_rate": 0.079, "ece": 0.070, "nll": 0.60},
+        {"component": "NAT_ELISA", "label_count": 210, "error_rate": 0.095, "ece": 0.082, "nll": 0.66},
+        {"component": "WholeBlood", "label_count": 180, "error_rate": 0.088, "ece": 0.079, "nll": 0.64},
+        {"component": "Cryo", "label_count": 120, "error_rate": 0.091, "ece": 0.085, "nll": 0.67}
+      ]
+    },
+    {
+      "batch_id": "CAL-NEW-2026Q4",
+      "sequence": 2,
+      "version": "v2-improved",
+      "status": "READY",
+      "temperature": 1.12,
+      "overall_error_rate": 0.054,
+      "overall_ece": 0.038,
+      "overall_nll": 0.471,
+      "label_dataset_id": "CAL-DS-2026Q4",
+      "label_set_digest": "sha256:q4-catalog-digest-placeholder",
+      "parent_batch_id": "CAL-BASELINE-2026Q3",
+      "scope_policy": {"min_component_labels": 20, "improvement_tolerance": 0.0},
+      "label_dependencies": [
+        "CAL-LBL-Q4-RBC-01", "CAL-LBL-Q4-RBC-02", "CAL-LBL-Q4-RBC-03", "CAL-LBL-Q4-RBC-04",
+        "CAL-LBL-Q4-FFP-01", "CAL-LBL-Q4-FFP-02", "CAL-LBL-Q4-FFP-03",
+        "CAL-LBL-Q4-PLT-01", "CAL-LBL-Q4-PLT-02", "CAL-LBL-Q4-PLT-03",
+        "CAL-LBL-Q4-NAT-01", "CAL-LBL-Q4-NAT-02",
+        "CAL-LBL-Q4-WB-01", "CAL-LBL-Q4-WB-02",
+        "CAL-LBL-Q4-CRYO-01"
+      ],
+      "component_stats": [
+        {"component": "RBC", "label_count": 520, "error_rate": 0.041, "ece": 0.030, "nll": 0.42},
+        {"component": "FFP", "label_count": 410, "error_rate": 0.052, "ece": 0.037, "nll": 0.47},
+        {"component": "Platelets", "label_count": 330, "error_rate": 0.049, "ece": 0.035, "nll": 0.45},
+        {"component": "NAT_ELISA", "label_count": 240, "error_rate": 0.061, "ece": 0.044, "nll": 0.52},
+        {"component": "WholeBlood", "label_count": 190, "error_rate": 0.058, "ece": 0.041, "nll": 0.50},
+        {"component": "Cryo", "label_count": 6, "error_rate": 0.020, "ece": 0.010, "nll": 0.30, "note": "Rare component: only 6 validation labels; apparent gain not statistically supported"}
+      ]
+    }
+  ]
+}

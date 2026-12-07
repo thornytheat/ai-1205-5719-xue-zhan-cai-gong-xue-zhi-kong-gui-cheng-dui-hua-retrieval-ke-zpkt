@@ -4,9 +4,11 @@ from __future__ import annotations
 
 import argparse
 import json
+from dataclasses import replace
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
+from urllib.parse import parse_qs, urlparse
 
 from blood_bank_rag.core import BloodBankError, ReasonCode
 from blood_bank_rag.pipeline import BloodBankRAGPipeline
@@ -22,6 +24,18 @@ ROUTE_CATALOG: tuple[dict[str, str], ...] = (
     {"method": "POST", "path": "/api/v1/blood/registry/mutate", "module": "plasma_doc_registry"},
     {"method": "GET", "path": "/api/v1/blood/audit/trail", "module": "blood_rag_audit"},
     {"method": "POST", "path": "/api/v1/blood/pipeline/ask", "module": "pipeline"},
+    {"method": "GET", "path": "/api/v1/blood/calibration/summary", "module": "calibration_batch_release"},
+    {"method": "GET", "path": "/api/v1/blood/calibration/batches", "module": "calibration_batch_release"},
+    {"method": "GET", "path": "/api/v1/blood/calibration/labels", "module": "calibration_batch_release"},
+    {"method": "GET", "path": "/api/v1/blood/calibration/releases", "module": "calibration_batch_release"},
+    {"method": "GET", "path": "/api/v1/blood/calibration/scope", "module": "calibration_batch_release"},
+    {"method": "GET", "path": "/api/v1/blood/calibration/archive", "module": "calibration_batch_release"},
+    {"method": "POST", "path": "/api/v1/blood/calibration/batches/register", "module": "calibration_batch_release"},
+    {"method": "POST", "path": "/api/v1/blood/calibration/release", "module": "calibration_batch_release"},
+    {"method": "POST", "path": "/api/v1/blood/calibration/retry", "module": "calibration_batch_release"},
+    {"method": "POST", "path": "/api/v1/blood/calibration/labels/withdraw", "module": "calibration_batch_release"},
+    {"method": "POST", "path": "/api/v1/blood/calibration/scope", "module": "calibration_batch_release"},
+    {"method": "POST", "path": "/api/v1/blood/calibration/action", "module": "calibration_batch_release"},
 )
 
 
@@ -56,12 +70,15 @@ class BloodBankHTTPApp:
         try:
             if verb == "GET" and clean_path == "/healthz":
                 epoch = self.pipeline.registry_service.current_epoch()
+                calib_summary = self.pipeline.calibration_service.summary()
                 return 200, {
                     "status": "ok",
                     "service": "blood_bank_rag",
                     "epoch_hash": epoch.epoch_hash,
                     "doc_count": epoch.doc_count,
                     "rule_count": epoch.rule_count,
+                    "calibration_batch_id": (calib_summary.get("current_effective_batch") or {}).get("batch_id"),
+                    "calibration_plan_hash": (calib_summary.get("active_plan") or {}).get("plan_hash"),
                 }
 
             if verb == "GET" and clean_path == "/routes":
@@ -113,10 +130,42 @@ class BloodBankHTTPApp:
                 query_text = str(body.get("query_text", ""))
                 evidences = body.get("evidences", [])
                 draft_sentences = body.get("draft_sentences")
+                calib_components = body.get("calibration_components")
+                if not calib_components:
+                    calib_components = [
+                        str(e.get("component", "UNKNOWN")) if isinstance(e, dict) else "UNKNOWN"
+                        for e in evidences
+                    ]
+                snapshot = self.pipeline.calibration_service.begin_report_snapshot(
+                    components=calib_components,
+                    query_component=body.get("query_component"),
+                )
                 report = self.pipeline.ground_service.verify_response(
                     query_text=query_text,
                     evidences=evidences,
                     draft_sentences=draft_sentences,
+                    calibration_router=snapshot.choice_for,
+                    calibration_temperature_override=snapshot.effective_temperature,
+                )
+                trace = snapshot.build_trace(
+                    role=str(body.get("actor_role", "GroundAPI")),
+                    query_timestamp=str(body.get("query_timestamp", "")),
+                    query_text=query_text,
+                    report=report,
+                    epoch_hash=self.pipeline.registry_service.current_epoch().epoch_hash,
+                )
+                if body.get("archive", True):
+                    self.pipeline.calibration_service.archive_report(
+                        trace,
+                        actor_role=str(body.get("actor_role", "GroundAPI")),
+                        query_timestamp_utc=str(body.get("query_timestamp", "")),
+                        epoch_hash=trace.get("epoch_hash", ""),
+                    )
+                report = replace(
+                    report,
+                    calibration_trace=trace,
+                    calibration_batch_id=trace["effective_batch_id"],
+                    calibration_temperature=trace["effective_temperature"],
                 )
                 return 200, report.to_dict()
 
@@ -155,11 +204,141 @@ class BloodBankHTTPApp:
                 )
                 return 200, result
 
+            # ------------------------------------------------- calibration releases
+            calib = self.pipeline.calibration_service
+
+            if verb == "GET" and clean_path == "/api/v1/blood/calibration/summary":
+                return 200, calib.summary()
+
+            if verb == "GET" and clean_path == "/api/v1/blood/calibration/batches":
+                return 200, {"batches": [b.to_dict() for b in calib.list_batches()]}
+
+            if verb == "GET" and clean_path == "/api/v1/blood/calibration/labels":
+                return 200, {"labels": [l.to_dict() for l in calib.list_labels()]}
+
+            if verb == "GET" and clean_path == "/api/v1/blood/calibration/releases":
+                limit = int(parse_qs(urlparse(path).query).get("limit", ["100"])[0])
+                return 200, {"releases": [r.to_dict() for r in calib.list_releases(limit=limit)]}
+
+            if verb == "GET" and clean_path == "/api/v1/blood/calibration/scope":
+                query = parse_qs(urlparse(path).query)
+                new_id = (query.get("new_batch_id") or query.get("batch_id") or [""])[0]
+                old_id = (query.get("old_batch_id") or [""])[0] or None
+                if not new_id:
+                    decision = calib.active_scope_decision()
+                    return 200, decision.to_dict() if decision else {"scope": None}
+                decision = calib.adjudicate_scope(new_id, old_id)
+                return 200, decision.to_dict()
+
+            if verb == "GET" and clean_path == "/api/v1/blood/calibration/archive":
+                query = parse_qs(urlparse(path).query)
+                report_id = (query.get("report_id") or [""])[0]
+                if report_id:
+                    record = calib.get_archive_by_report(report_id)
+                    if record is None:
+                        raise BloodBankError(
+                            ReasonCode.CALIBRATION_BATCH_NOT_FOUND,
+                            f"No calibration archive for report {report_id!r}.",
+                            {"report_id": report_id},
+                        )
+                    return 200, record.to_dict()
+                limit = int(query.get("limit", ["100"])[0])
+                return 200, {"archives": [a.to_dict() for a in calib.list_archives(limit=limit)]}
+
+            if verb == "POST" and clean_path == "/api/v1/blood/calibration/batches/register":
+                batch_payload = body.get("batch") or body
+                registered = calib.register_batch(batch_payload)
+                return 200, registered.to_dict()
+
+            if verb == "POST" and clean_path == "/api/v1/blood/calibration/release":
+                batch_ref = body.get("batch") or body.get("batch_id") or body.get("batch_ref")
+                if batch_ref is None:
+                    raise BloodBankError(ReasonCode.INVALID_ARGUMENT, "Missing batch_id or batch payload.")
+                receipt = calib.release_batch(
+                    batch_ref,
+                    idempotency_key=body.get("idempotency_key") or body.get("idempotencyToken"),
+                    actor_role=str(body.get("actor_role", "TransfusionDirector")),
+                    interrupt=bool(body.get("interrupt", False)),
+                    simulate_failure=bool(body.get("simulate_failure", body.get("fail", False))),
+                )
+                return 200, receipt.to_dict()
+
+            if verb == "POST" and clean_path == "/api/v1/blood/calibration/retry":
+                receipt = calib.retry_release(
+                    release_ref=body.get("release_id") or body.get("release_ref"),
+                    batch_id=body.get("batch_id"),
+                    idempotency_key=body.get("idempotency_key"),
+                )
+                return 200, receipt.to_dict()
+
+            if verb == "POST" and clean_path == "/api/v1/blood/calibration/labels/withdraw":
+                label_ref = body.get("label") or body.get("label_id") or body.get("label_ref")
+                if label_ref is None:
+                    raise BloodBankError(ReasonCode.INVALID_ARGUMENT, "Missing label_id or label payload.")
+                receipt = calib.withdraw_label(
+                    label_ref,
+                    reason=str(body.get("reason", "Label annotation withdrawn by governance.")),
+                    actor_role=str(body.get("actor_role", "TransfusionDirector")),
+                )
+                return 200, receipt.to_dict()
+
+            if verb == "POST" and clean_path == "/api/v1/blood/calibration/scope":
+                decision = calib.adjudicate_scope(
+                    new_batch_id=body.get("new_batch_id") or body.get("batch_id"),
+                    old_batch_id=body.get("old_batch_id"),
+                    min_component_labels=body.get("min_component_labels"),
+                )
+                return 200, decision.to_dict()
+
+            if verb == "POST" and clean_path == "/api/v1/blood/calibration/action":
+                action = str(body.get("action", ""))
+                if action == "register_batch":
+                    return 200, calib.register_batch(body.get("batch") or body).to_dict()
+                if action == "release":
+                    receipt = calib.release_batch(
+                        body.get("batch_id") or body.get("batch") or body.get("batch_ref"),
+                        idempotency_key=body.get("idempotency_key"),
+                        interrupt=bool(body.get("interrupt", False)),
+                        simulate_failure=bool(body.get("simulate_failure", False)),
+                    )
+                    return 200, receipt.to_dict()
+                if action == "retry":
+                    return 200, calib.retry_release(
+                        body.get("release_id"),
+                        batch_id=body.get("batch_id"),
+                        idempotency_key=body.get("idempotency_key"),
+                    ).to_dict()
+                if action == "withdraw_label":
+                    return 200, calib.withdraw_label(
+                        body.get("label_id") or body.get("label"),
+                        reason=str(body.get("reason", "Label withdrawn.")),
+                    ).to_dict()
+                if action == "adjudicate_scope":
+                    return 200, calib.adjudicate_scope(
+                        body.get("new_batch_id") or body.get("batch_id"),
+                        body.get("old_batch_id"),
+                    ).to_dict()
+                if action == "summary":
+                    return 200, calib.summary()
+                raise BloodBankError(ReasonCode.INVALID_ARGUMENT, f"Unknown calibration action: {action!r}")
+
             return 404, {"error_code": "NOT_FOUND", "message": f"Route not found: {verb} {clean_path}"}
         except BloodBankError as exc:
-            status = 409 if exc.code == ReasonCode.STALE_VERSION_CONFLICT else (
-                403 if exc.code == ReasonCode.ACL_DENIED else 400
-            )
+            if exc.code == ReasonCode.STALE_VERSION_CONFLICT:
+                status = 409
+            elif exc.code == ReasonCode.ACL_DENIED:
+                status = 403
+            elif exc.code in {
+                ReasonCode.CALIBRATION_RELEASE_CONFLICT,
+                ReasonCode.CALIBRATION_SWITCH_FAILED,
+                ReasonCode.CALIBRATION_RETRY_NOT_RECOVERABLE,
+                ReasonCode.CALIBRATION_BATCH_UNUSABLE,
+            }:
+                status = 409
+            elif exc.code == ReasonCode.CALIBRATION_BATCH_NOT_FOUND:
+                status = 404
+            else:
+                status = 400
             return status, exc.to_dict()
         except (KeyError, TypeError, ValueError) as exc:
             return 400, {"error_code": ReasonCode.INVALID_ARGUMENT.value, "message": str(exc)}

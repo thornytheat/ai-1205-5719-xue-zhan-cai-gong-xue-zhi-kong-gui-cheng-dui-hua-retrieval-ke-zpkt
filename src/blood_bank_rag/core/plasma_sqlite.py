@@ -27,6 +27,11 @@ class ReasonCode(str, Enum):
     UNGROUNDED_CLAIM = "UNGROUNDED_CLAIM"
     EMPTY_QUERY = "EMPTY_QUERY"
     INVALID_ARGUMENT = "INVALID_ARGUMENT"
+    CALIBRATION_BATCH_NOT_FOUND = "CALIBRATION_BATCH_NOT_FOUND"
+    CALIBRATION_BATCH_UNUSABLE = "CALIBRATION_BATCH_UNUSABLE"
+    CALIBRATION_RELEASE_CONFLICT = "CALIBRATION_RELEASE_CONFLICT"
+    CALIBRATION_SWITCH_FAILED = "CALIBRATION_SWITCH_FAILED"
+    CALIBRATION_RETRY_NOT_RECOVERABLE = "CALIBRATION_RETRY_NOT_RECOVERABLE"
 
 
 class BloodBankError(Exception):
@@ -175,6 +180,14 @@ def load_policy_config(config_path: str | Path | None = None) -> dict[str, Any]:
             "ood_energy_threshold": -1.15,
             "ood_max_sim_threshold": 0.22,
             "min_clause_token_overlap": 0.18,
+        },
+        "calibration_release": {
+            "min_component_labels": 20,
+            "improvement_tolerance": 0.0,
+            "require_new_not_worse": True,
+            "calibration_temperature": 1.35,
+            "seed_file": "calibration_batches.json",
+            "archive_enabled": True,
         },
     }
     candidate = Path(config_path) if config_path else default_project_root() / "configs" / "blood_bank_policy.json"
