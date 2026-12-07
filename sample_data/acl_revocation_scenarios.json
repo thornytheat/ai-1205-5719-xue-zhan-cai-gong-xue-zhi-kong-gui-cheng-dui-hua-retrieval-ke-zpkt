@@ -1,0 +1,98 @@
+{
+  "acl_policies": [
+    {
+      "rule_id": "ACL-01",
+      "role": "CollectionNurse",
+      "department": "*",
+      "sensitivity": "STANDARD",
+      "effect": "ALLOW",
+      "priority": 10
+    },
+    {
+      "rule_id": "ACL-02",
+      "role": "CollectionNurse",
+      "department": "QualityAssurance",
+      "sensitivity": "DIRECTOR_RESTRICTED",
+      "effect": "DENY",
+      "priority": 100
+    },
+    {
+      "rule_id": "ACL-03",
+      "role": "CollectionNurse",
+      "department": "ComponentLab",
+      "sensitivity": "LAB_RESTRICTED",
+      "effect": "DENY",
+      "priority": 90
+    },
+    {
+      "rule_id": "ACL-04",
+      "role": "ColdChainOps",
+      "department": "ColdChain",
+      "sensitivity": "STANDARD",
+      "effect": "ALLOW",
+      "priority": 20
+    },
+    {
+      "rule_id": "ACL-05",
+      "role": "ColdChainOps",
+      "department": "ComponentLab",
+      "sensitivity": "LAB_RESTRICTED",
+      "effect": "ALLOW",
+      "priority": 20
+    },
+    {
+      "rule_id": "ACL-06",
+      "role": "ColdChainOps",
+      "department": "QualityAssurance",
+      "sensitivity": "DIRECTOR_RESTRICTED",
+      "effect": "DENY",
+      "priority": 100
+    },
+    {
+      "rule_id": "ACL-07",
+      "role": "LabQC",
+      "department": "*",
+      "sensitivity": "STANDARD",
+      "effect": "ALLOW",
+      "priority": 20
+    },
+    {
+      "rule_id": "ACL-08",
+      "role": "LabQC",
+      "department": "*",
+      "sensitivity": "LAB_RESTRICTED",
+      "effect": "ALLOW",
+      "priority": 30
+    },
+    {
+      "rule_id": "ACL-09",
+      "role": "LabQC",
+      "department": "QualityAssurance",
+      "sensitivity": "DIRECTOR_RESTRICTED",
+      "effect": "ALLOW",
+      "priority": 30
+    },
+    {
+      "rule_id": "ACL-10",
+      "role": "TransfusionDirector",
+      "department": "*",
+      "sensitivity": "*",
+      "effect": "ALLOW",
+      "priority": 50
+    }
+  ],
+  "revocation_events": [
+    {
+      "event_id": "REV-FFP-OVERLAP-CHECK",
+      "description": "FFP V1 (2025-03-01..2026-08-15) 与 V2 (2026-07-01..inf) 在 2026-07 区间重叠，须强制屏蔽 V1",
+      "target_doc_id": "SOP-FFP-THAW-01-V1",
+      "check_timestamp": "2026-07-15T12:00:00Z"
+    },
+    {
+      "event_id": "REV-RBC-BOUNDARY-CHECK",
+      "description": "RBC V1 effective_to 等于 V2 effective_from (2026-06-01T00:00:00Z)，半开区间下仅 V2 生效",
+      "target_doc_id": "SOP-RBC-CC-01-V1",
+      "check_timestamp": "2026-06-01T00:00:00Z"
+    }
+  ]
+}

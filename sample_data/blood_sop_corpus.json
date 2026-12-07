@@ -1,0 +1,213 @@
+{
+  "corpus_id": "blood-station-sop-2026Q4",
+  "documents": [
+    {
+      "doc_id": "SOP-RBC-CC-01-V1",
+      "family_id": "SOP-RBC-CC-01",
+      "version": 1,
+      "title": "悬浮红细胞冷链暂存规程（第一版）",
+      "department": "ColdChain",
+      "component": "RBC",
+      "effective_from": "2025-01-01T00:00:00Z",
+      "effective_to": "2026-06-01T00:00:00Z",
+      "status": "SUPERSEDED",
+      "superseded_by": "SOP-RBC-CC-01-V2",
+      "sensitivity": "STANDARD",
+      "allowed_roles": ["CollectionNurse", "LabQC", "ColdChainOps", "TransfusionDirector"],
+      "clauses": [
+        {
+          "clause_id": "SOP-RBC-CC-01-V1#C1",
+          "section": "3.1",
+          "text": "悬浮红细胞（RBC）保存温度应维持在 2-6℃；运输短时超温不超过 45 分钟且未超 10℃ 可由冷链员直接放行。"
+        }
+      ]
+    },
+    {
+      "doc_id": "SOP-RBC-CC-01-V2",
+      "family_id": "SOP-RBC-CC-01",
+      "version": 2,
+      "title": "悬浮红细胞（RBC）冷链储运与超温处置标准（第二版）",
+      "department": "ColdChain",
+      "component": "RBC",
+      "effective_from": "2026-06-01T00:00:00Z",
+      "effective_to": null,
+      "status": "ACTIVE",
+      "superseded_by": null,
+      "sensitivity": "STANDARD",
+      "allowed_roles": ["CollectionNurse", "LabQC", "ColdChainOps", "TransfusionDirector"],
+      "clauses": [
+        {
+          "clause_id": "SOP-RBC-CC-01-V2#C1",
+          "section": "4.1",
+          "text": "悬浮红细胞（RBC）全过程储存温度必须严格控制在 2-6℃；冷链监测记录仪采样间隔不得大于 15 分钟。"
+        },
+        {
+          "clause_id": "SOP-RBC-CC-01-V2#C2",
+          "section": "4.2",
+          "text": "当 RBC 储运温度超出 2-6℃ 区间、累计超温时间大于 30 分钟或核心温度超过 8.0℃ 时，必须立即移入待检隔离区，禁止冷链员单方面直接放行，须由 LabQC 核查溶血指标并经 TransfusionDirector 签核。"
+        },
+        {
+          "clause_id": "SOP-RBC-CC-01-V2#C3",
+          "section": "4.3",
+          "text": "若 RBC 温度曾降至 0℃ 以下（疑似冻结），无论时长均判定为物理报废，直接启动销毁登记流程，不得复温回库。"
+        }
+      ]
+    },
+    {
+      "doc_id": "SOP-FFP-THAW-01-V1",
+      "family_id": "SOP-FFP-THAW-01",
+      "version": 1,
+      "title": "新鲜冰冻血浆冻存与融化规程（旧版）",
+      "department": "ComponentLab",
+      "component": "FFP",
+      "effective_from": "2025-03-01T00:00:00Z",
+      "effective_to": "2026-08-15T00:00:00Z",
+      "status": "SUPERSEDED",
+      "superseded_by": "SOP-FFP-THAW-01-V2",
+      "sensitivity": "STANDARD",
+      "allowed_roles": ["LabQC", "ColdChainOps", "TransfusionDirector"],
+      "clauses": [
+        {
+          "clause_id": "SOP-FFP-THAW-01-V1#C1",
+          "section": "2.1",
+          "text": "新鲜冰冻血浆（FFP）在 -18℃ 以下可保存 1 年，融化后可在 4℃ 冰箱内保存 48 小时。"
+        }
+      ]
+    },
+    {
+      "doc_id": "SOP-FFP-THAW-01-V2",
+      "family_id": "SOP-FFP-THAW-01",
+      "version": 2,
+      "title": "新鲜冰冻血浆（FFP）低温保存与水浴融化质控规程（现行版）",
+      "department": "ComponentLab",
+      "component": "FFP",
+      "effective_from": "2026-07-01T00:00:00Z",
+      "effective_to": null,
+      "status": "ACTIVE",
+      "superseded_by": null,
+      "sensitivity": "LAB_RESTRICTED",
+      "allowed_roles": ["LabQC", "ColdChainOps", "TransfusionDirector"],
+      "clauses": [
+        {
+          "clause_id": "SOP-FFP-THAW-01-V2#C1",
+          "section": "5.1",
+          "text": "新鲜冰冻血浆（FFP）必须储存于 <= -18℃ 超低温冰柜，VIII因子活性及纤维蛋白原含量按抽检批次每季度由 LabQC 复核。"
+        },
+        {
+          "clause_id": "SOP-FFP-THAW-01-V2#C2",
+          "section": "5.2",
+          "text": "FFP 融化须在 37℃ 恒温水浴箱中进行，融化后若未立即输注，仅允许在 2-6℃ 条件下保存不超过 24 小时，超期不得再次冻存。"
+        },
+        {
+          "clause_id": "SOP-FFP-THAW-01-V2#C3",
+          "section": "5.3",
+          "text": "若冷库发生断电致 FFP 温度回升至 -15℃ 以上并出现部分融化软化，ColdChainOps 须立即锁库并上报 LabQC 评估凝血因子衰减。"
+        }
+      ]
+    },
+    {
+      "doc_id": "SOP-PLT-AGIT-01-V2",
+      "family_id": "SOP-PLT-AGIT-01",
+      "version": 2,
+      "title": "单采血小板振荡保存与细菌筛查规程",
+      "department": "ComponentLab",
+      "component": "Platelets",
+      "effective_from": "2026-01-01T00:00:00Z",
+      "effective_to": null,
+      "status": "ACTIVE",
+      "superseded_by": null,
+      "sensitivity": "LAB_RESTRICTED",
+      "allowed_roles": ["LabQC", "ColdChainOps", "TransfusionDirector"],
+      "clauses": [
+        {
+          "clause_id": "SOP-PLT-AGIT-01-V2#C1",
+          "section": "6.1",
+          "text": "单采血小板（Platelets）必须在 20-24℃ 恒温箱内持续水平振荡保存（频率 50-70 次/分），禁止置入 2-6℃ 红细胞冷藏柜。"
+        },
+        {
+          "clause_id": "SOP-PLT-AGIT-01-V2#C2",
+          "section": "6.2",
+          "text": "血小板振荡器停摆累计超过 2 小时或温度偏离 20-24℃ 超过 30 分钟，须由 LabQC 检查涡旋效应（Swirling）、pH 值（>= 6.4）及血小板计数（单位 μL）。"
+        },
+        {
+          "clause_id": "SOP-PLT-AGIT-01-V2#C3",
+          "section": "6.3",
+          "text": "血小板保存期自采集起不超过 5 天；出库前必须完成细菌培养或快速细菌检测阴性确认。"
+        }
+      ]
+    },
+    {
+      "doc_id": "SOP-NAT-QUAR-01-V2",
+      "family_id": "SOP-NAT-QUAR-01",
+      "version": 2,
+      "title": "NAT与ELISA初筛反应性血液隔离处置规程（已作废）",
+      "department": "QualityAssurance",
+      "component": "NAT_ELISA",
+      "effective_from": "2025-05-01T00:00:00Z",
+      "effective_to": "2026-05-01T00:00:00Z",
+      "status": "REVOKED",
+      "superseded_by": "SOP-NAT-QUAR-01-V3",
+      "sensitivity": "DIRECTOR_RESTRICTED",
+      "allowed_roles": ["LabQC", "TransfusionDirector"],
+      "clauses": [
+        {
+          "clause_id": "SOP-NAT-QUAR-01-V2#C1",
+          "section": "7.1",
+          "text": "旧版：ELISA 单试剂反应性标本在一次复检阴性后可由质控员直接解除物理隔离。"
+        }
+      ]
+    },
+    {
+      "doc_id": "SOP-NAT-QUAR-01-V3",
+      "family_id": "SOP-NAT-QUAR-01",
+      "version": 3,
+      "title": "NAT核酸与ELISA双检反应性血液物理隔离与解锁授权规程（现行版）",
+      "department": "QualityAssurance",
+      "component": "NAT_ELISA",
+      "effective_from": "2026-05-01T00:00:00Z",
+      "effective_to": null,
+      "status": "ACTIVE",
+      "superseded_by": null,
+      "sensitivity": "DIRECTOR_RESTRICTED",
+      "allowed_roles": ["LabQC", "TransfusionDirector"],
+      "clauses": [
+        {
+          "clause_id": "SOP-NAT-QUAR-01-V3#C1",
+          "section": "8.1",
+          "text": "凡 NAT 核酸检测或 ELISA 任意一遍出现反应性的血液单位，必须立即转入物理隔离库并锁定条码，任何采集护士或冷链员无权查询解除密码或变更状态。"
+        },
+        {
+          "clause_id": "SOP-NAT-QUAR-01-V3#C2",
+          "section": "8.2",
+          "text": "NAT/ELISA 反应性隔离血液的复核放行或强制报废解锁操作，仅限 TransfusionDirector 双人复核电子签名审批，LabQC 仅可执行复检录入而无单独解锁权限。"
+        }
+      ]
+    },
+    {
+      "doc_id": "SOP-COLL-PRE-01-V1",
+      "family_id": "SOP-COLL-PRE-01",
+      "version": 1,
+      "title": "采血现场初筛与全血采集暂存规程",
+      "department": "Collection",
+      "component": "WholeBlood",
+      "effective_from": "2026-01-15T00:00:00Z",
+      "effective_to": null,
+      "status": "ACTIVE",
+      "superseded_by": null,
+      "sensitivity": "STANDARD",
+      "allowed_roles": ["CollectionNurse", "LabQC", "ColdChainOps", "TransfusionDirector"],
+      "clauses": [
+        {
+          "clause_id": "SOP-COLL-PRE-01-V1#C1",
+          "section": "2.1",
+          "text": "CollectionNurse 在采集全血前须核对献血者血红蛋白及双联条码；采集后的全血在 20-24℃ 暂存箱内待分离时间不得超过 6 小时。"
+        },
+        {
+          "clause_id": "SOP-COLL-PRE-01-V1#C2",
+          "section": "2.2",
+          "text": "若采集现场转运箱温度偏离预设范围，CollectionNurse 应立即贴附异常预警签并交接 ColdChainOps，不得自行评估血液可放行性。"
+        }
+      ]
+    }
+  ]
+}

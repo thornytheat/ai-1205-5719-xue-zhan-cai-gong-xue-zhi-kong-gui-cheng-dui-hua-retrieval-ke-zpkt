@@ -1,0 +1,14 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "blood_bank_rag"
+version = "0.1.0"
+description = "Blood-bank cold-chain & component QC conversational RAG with role ACL pruning, SOP revision gating, and sentence-level grounding verification."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = []
+
+[tool.setuptools.packages.find]
+where = ["src"]

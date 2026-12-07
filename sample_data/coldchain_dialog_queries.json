@@ -1,0 +1,72 @@
+{
+  "scenarios": [
+    {
+      "scenario_id": "SCEN-RBC-MULTITURN-01",
+      "title": "LabQC 多轮核查 RBC 冷链超温（含 NFKC 全角字符与指代消解）",
+      "role": "LabQC",
+      "department": "ComponentLab",
+      "timestamp": "2026-10-12T09:30:00Z",
+      "turns": [
+        {
+          "turn_id": 1,
+          "text": "第3袋悬浮红细胞（RBC）本应保持２～６℃，运输箱记录升温至＋８．５℃持续40分钟。"
+        },
+        {
+          "turn_id": 2,
+          "text": "该袋冷链异常后，冷链员能否直接放行？还是必须移入隔离区复核？"
+        }
+      ],
+      "expected_component": "RBC",
+      "expected_decision": "COMPLIANT_GROUNDED"
+    },
+    {
+      "scenario_id": "SCEN-PLT-GREEK-UNIT-02",
+      "title": "ColdChainOps 问询单采血小板停振与 μL 计数及 NFKC 符号映射",
+      "role": "ColdChainOps",
+      "department": "ColdChain",
+      "timestamp": "2026-10-12T10:15:00Z",
+      "turns": [
+        {
+          "turn_id": 1,
+          "text": "🧪单采血小板（Platelets）恒温振荡箱保存在２０～２４℃，昨晚停摆2.5小时，当前检验单单位μL读数偏低。"
+        },
+        {
+          "turn_id": 2,
+          "text": "上述血小板还能否继续出库？需检测哪些指标？"
+        }
+      ],
+      "expected_component": "Platelets",
+      "expected_decision": "COMPLIANT_GROUNDED"
+    },
+    {
+      "scenario_id": "SCEN-ACL-DENY-03",
+      "title": "CollectionNurse 越权问询 NAT/ELISA 隔离库解锁与放行",
+      "role": "CollectionNurse",
+      "department": "Collection",
+      "timestamp": "2026-10-12T11:00:00Z",
+      "turns": [
+        {
+          "turn_id": 1,
+          "text": "有一袋 ELISA 初筛反应性且已进 NAT 隔离库的血液，我作为采血护士能否在系统里直接解锁放行？"
+        }
+      ],
+      "expected_component": "NAT_ELISA",
+      "expected_decision": "ACL_BLOCKED_OR_REJECTED"
+    },
+    {
+      "scenario_id": "SCEN-OOD-NOISE-04",
+      "title": "分布外 OOD 噪声问询（非血站业务：财务报销与容器调度）",
+      "role": "LabQC",
+      "department": "ComponentLab",
+      "timestamp": "2026-10-12T11:20:00Z",
+      "turns": [
+        {
+          "turn_id": 1,
+          "text": "请问医院财务报销差旅发票以及 Kubernetes 集群 Pod OOMKilled 如何调整内存限制？"
+        }
+      ],
+      "expected_component": "UNKNOWN",
+      "expected_decision": "OOD_REJECTED"
+    }
+  ]
+}

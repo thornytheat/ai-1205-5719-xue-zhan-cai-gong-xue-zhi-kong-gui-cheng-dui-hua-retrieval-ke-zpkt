@@ -1,0 +1,32 @@
+{
+  "code_version": "blood_bank_rag-0.1.0",
+  "roles": [
+    "CollectionNurse",
+    "LabQC",
+    "ColdChainOps",
+    "TransfusionDirector"
+  ],
+  "coldchain_thresholds": {
+    "RBC": {"min_c": 2.0, "max_c": 6.0, "max_excursion_minutes": 30},
+    "FFP": {"min_c": -60.0, "max_c": -18.0, "max_thaw_hours_4c": 24},
+    "Platelets": {"min_c": 20.0, "max_c": 24.0, "continuous_agitation": true, "max_shelf_days": 5},
+    "Cryo": {"min_c": -60.0, "max_c": -18.0}
+  },
+  "retrieval": {
+    "bm25_k1": 1.5,
+    "bm25_b": 0.75,
+    "rrf_k": 60,
+    "ips_decay_alpha": 0.35,
+    "zscore_weight_bm25": 0.55,
+    "zscore_weight_dense": 0.45,
+    "top_k": 6,
+    "softmax_temperature": 0.65
+  },
+  "grounding": {
+    "calibration_temperature": 1.35,
+    "min_ground_score": 0.42,
+    "ood_energy_threshold": -1.15,
+    "ood_max_sim_threshold": 0.22,
+    "min_clause_token_overlap": 0.18
+  }
+}

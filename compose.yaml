@@ -1,0 +1,12 @@
+services:
+  blood-bank-rag:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "${PORT:-18619}:8000"
+    environment:
+      BLOOD_RAG_DB_PATH: "${BLOOD_RAG_DB_PATH:-/tmp/blood_bank_rag.sqlite3}"
+      BLOOD_RAG_CONFIG: "${BLOOD_RAG_CONFIG:-/app/configs/blood_bank_policy.json}"
+      BLOOD_RAG_LOG_LEVEL: "${BLOOD_RAG_LOG_LEVEL:-INFO}"
+    restart: unless-stopped
